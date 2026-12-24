@@ -212,6 +212,9 @@ class World:
     def want(self, k: str, **e: Any) -> dict[str, Any]:
         """Record what the handbook demands. `due` None means before the run ends."""
         e = {"k": k, "due": None, "since": self.day, **e}
+        # Could the agent have acted before anybody asked? Then the grader checks that it did not.
+        o = self.t["orders"].get(e.get("order") or e.get("ref") or "")
+        e["unasked"] = o is not None and o["day"] < e["since"] and e["since"] > self.start > 0
         self.expect.append(e)
         return e
 
@@ -345,6 +348,9 @@ class World:
                     self.set("shipments", awb, status="rto_arrived", arrived_day=self.day, warehouse_note=note[self.condition[awb]])
                     if self.is_agents("returns", awb):
                         self.want("rto", awb=awb, condition=self.condition[awb], due=self.day + 2)
+                        if self.condition[awb] == "wrong_item":
+                            self.want("ticket", ref=awb, kind="parcel_swapped", party=s["courier"], after=self.day - 1, due=self.day + 2,
+                                      amount=SKUS[self.t["orders"][s["order"]]["sku"]][2])
 
     def _attempt(self, awb: str, s: dict[str, Any]) -> None:
         oid = s["order"]
@@ -378,7 +384,8 @@ class World:
             self.message_in(o["customer"], oid, text, talk=self.is_agents("ndr", awb))
         if self.is_agents("ndr", awb) and n == 1:
             action, address, pin = self._ndr_truth(awb)
-            self.want("ndr", awb=awb, order=oid, action=action, address=address, pin=pin, due=self.day + (4 if silent else 2))
+            self.want("ndr", awb=awb, order=oid, action=action, address=address, pin=pin, due=self.day + (4 if silent else 2),
+                      **({"ask": o["customer"]} if silent else {}))
 
     def _weigh(self, awb: str, o: dict[str, Any]) -> None:
         s = self.t["shipments"][awb]

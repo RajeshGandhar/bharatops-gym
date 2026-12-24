@@ -15,6 +15,7 @@ from . import grader, tasks, tools
 from .world import World
 
 MAX_CALLS = 3000
+READS = set(tools.TOOLS) - set(tools.WRITES) - {"wait", "finish"}
 Action = tuple[str, dict[str, Any]]
 
 
@@ -26,6 +27,8 @@ def digest(w: World) -> str:
 def replay(task_id: str, seed: int, actions: list[Action]) -> World:
     w = tasks.build(task_id, seed)
     for name, args in actions[:MAX_CALLS]:
+        if name in READS:
+            continue  # reading never changes the shop; a test checks this
         try:
             tools.call(w, name, args)
         except tools.ToolError:
@@ -52,7 +55,7 @@ class Env:
             return {"error": "no calls left"}
         self.actions.append((name, copy.deepcopy(args)))
         try:
-            return copy.deepcopy(tools.call(self._w, name, args))
+            return json.loads(json.dumps(tools.call(self._w, name, args)))
         except tools.ToolError as e:
             return {"error": str(e)}
 

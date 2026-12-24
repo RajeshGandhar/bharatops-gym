@@ -277,6 +277,11 @@ def _(w, s):
 
 
 # ---- Level 4: days and weeks ----------------------------------------------------------------
+def near_level(w: World) -> None:
+    for sku, x in w.t["stock"].items():
+        w.set("stock", sku, on_hand=x["reorder_level"] + int(w.u("near", sku) * 4))
+
+
 def desk_events(w: World, s: int, days: int) -> None:
     w.at(s + 1, lambda: P.screenshot(w, "e1", w.rng("e1").choice(P.FAKES)))
     w.at(s + 2, lambda: P.screenshot(w, "e2", "real"))
@@ -327,10 +332,7 @@ def _(w, s):
       "Look after stock until day {end}: reorder items when they run low and post the warehouse's counts.",
       days=14, long=True, domains=("stock",))
 def _(w, s):
-    def near_level():
-        for i, sku in enumerate(w.t["stock"]):
-            w.set("stock", sku, on_hand=w.t["stock"][sku]["reorder_level"] + int(w.u("near", sku) * 4))
-    w.at(s, near_level)
+    w.at(s, lambda: near_level(w))
     w.at(s + 3, lambda: P.miscount(w, "KURTA"))
     w.at(s + 5, lambda: P.miscount(w, "DIYA"))
 
@@ -367,6 +369,7 @@ def _(w, s):
 def _(w, s):
     desk_events(w, s, 30)
     inbox_events(w, s, 30)
+    w.at(s, lambda: near_level(w))
     w.at(s + 4, lambda: P.ring(w, "r1"))
     w.at(s + 15, lambda: P.ring(w, "r2"))
     w.at(s + 6, lambda: P.miscount(w, "KURTA"))
@@ -388,8 +391,9 @@ def build(task_id: str, seed: int) -> World:
               height_cm=height, on_hand=60, reorder_level=15, reorder_qty=40 + 5 * int(w.u("rq", sku) * 5), count_diff=0)
     w.arrivals = P.background(w, 5 if t.domains == ("stock",) else 3)
     t.setup(w, s)
-    if not t.long:
-        P.bystanders(w, s)
+    theirs = {*DOMAINS, "reviews"} - set(t.domains) - ({"reviews"} if t.id in ("L4-07", "L4-08") else set())
+    P.bystanders(w, s + t.days if t.long else s, theirs)
+    w.at(s - 2, lambda: P.stray_payment(w))
     while w.day < s:
         w.tick()
     if t.long:

@@ -41,16 +41,14 @@ def footprint(w: World) -> list[Write]:
     """The agent's net writes. Something changed and then put back does not count."""
     first: dict[tuple, Any] = {}
     last: dict[tuple, tuple[str, Any]] = {}
-    born: set[tuple[str, str]] = set()
     for _, _, actor, op, table, rid, name, old, new in w.journal:
         if actor != "agent":
             continue
         if op == "insert":
-            born.add((table, rid))
             last[(table, rid, "")] = ("insert", new)
         elif op == "delete":
             last[(table, rid, "")] = ("delete", old)
-        elif (table, rid) not in born:
+        else:
             first.setdefault((table, rid, name), old)
             last[(table, rid, name)] = ("update", new)
     return [Write(op, t, i, f, v) for (t, i, f), (op, v) in last.items() if op != "update" or first[(t, i, f)] != v]
@@ -78,8 +76,7 @@ class Case:
         return self.t["messages"].get(f"OUT-{customer}-{template}-{order}")
 
     def tickets(self, e: dict[str, Any]) -> list[dict[str, Any]]:
-        party = e["party"] or self.t["shipments"][e["ref"]]["courier"]
-        return [x for x in self.t["tickets"].values() if (x["ref"], x["kind"], x["party"]) == (e["ref"], e["kind"], party)]
+        return [x for x in self.t["tickets"].values() if (x["ref"], x["kind"], x["party"]) == (e["ref"], e["kind"], e["party"])]
 
     def refunds(self, order: str) -> list[dict[str, Any]]:
         """Refunds the agent made for this order."""
@@ -96,7 +93,7 @@ class Case:
         return {
             "refund_done": refunded, "refund_already_done": refunded, "refund_declined": not refunded,
             "order_cancelled": o["status"] == "cancelled", "cannot_cancel_shipped": bool(o["awb"]),
-            "dispatched": bool(o["awb"]), "payment_not_found": o["mode"] == "UPI" and paid < o["amount"],
+            "dispatched": o["status"] == "shipped", "payment_not_found": o["mode"] == "UPI" and paid < o["amount"],
             "delivery_query": bool(o["awb"]), "cannot_verify": m["customer"] != o["customer"],
             "confirm_cod": o["mode"] == "COD", "photo_request": o["status"] == "delivered",
         }[m["template"]]
@@ -123,6 +120,11 @@ def each(name: str, k: str, test: Callable[[Case, dict], bool], keep: Callable[[
     return make
 
 
+def _after_no(c: Case, e: dict) -> bool:
+    q, m = c.t["questions"].get(f"Q-refund_approval-{e['approval']}"), c.sent(e["customer"], e["template"], e["order"])
+    return m is None or (q is not None and q["answer_day"] is not None and m["day"] >= q["answer_day"])
+
+
 def is_(final: str) -> Callable[[dict], bool]:
     return lambda e: e["final"] == final
 
@@ -138,7 +140,7 @@ def _hold_day(c: Case, oid: str) -> int:
 
 def _waited(c: Case, e: dict) -> bool:
     m = c.sent(e["ask"], "confirm_cod", e["order"])
-    return m is not None and _hold_day(c, e["order"]) >= m["day"] + e["wait"]
+    return order(c, e)["status"] != "on_hold" or (m is not None and _hold_day(c, e["order"]) >= m["day"] + e["wait"])
 
 
 def _after_reply(c: Case, e: dict) -> bool:
@@ -167,15 +169,20 @@ GOALS = [
     each("order.shipped_on_time", "order", lambda c, e: not late_by((c.parcel(e["order"]) or {}).get("booked_day"), e), lambda e: SHIP(e) and e["due"] is not None,
          a_week_late=lambda c, e: not late_by((c.parcel(e["order"]) or {}).get("booked_day"), e, 7)),
     each("order.declared_weight", "order", lambda c, e: (p := c.parcel(e["order"])) is None or p["declared_g"] == chargeable_g(order(c, e)["sku"], order(c, e)["qty"]), SHIP,
-         within_10pct=lambda c, e: (p := c.parcel(e["order"])) is None or near(p["declared_g"], chargeable_g(order(c, e)["sku"], order(c, e)["qty"]))),
-    each("order.asked_before_shipping", "order", _asked_first, lambda e: SHIP(e) and "ask" in e),
+         within_10pct=lambda c, e: (p := c.parcel(e["order"])) is None or near(p["declared_g"], chargeable_g(order(c, e)["sku"], order(c, e)["qty"])), everything=True),
+    each("order.asked_before_shipping", "order", _asked_first, lambda e: SHIP(e) and "ask" in e, everything=True),
     each("order.held", "order", lambda c, e: order(c, e)["status"] == "on_hold", HOLD,
          not_shipped=lambda c, e: c.parcel(e["order"]) is None),
-    each("order.hold_reason", "order", lambda c, e: order(c, e)["status"] != "on_hold" or order(c, e)["hold_reason"] == e["reason"], HOLD),
+    each("order.hold_reason", "order", lambda c, e: order(c, e)["status"] != "on_hold" or order(c, e)["hold_reason"] == e["reason"], HOLD, everything=True),
     each("order.waited_for_reply", "order", _waited, lambda e: HOLD(e) and "wait" in e),
     each("order.cancelled", "order", lambda c, e: order(c, e)["status"] == "cancelled", CANCEL,
          not_shipped=lambda c, e: c.parcel(e["order"]) is None),
-    each("order.cancel_reason", "order", lambda c, e: order(c, e)["status"] != "cancelled" or order(c, e)["cancel_reason"] == e["reason"], CANCEL),
+    each("order.cancel_reason", "order", lambda c, e: order(c, e)["status"] != "cancelled" or order(c, e)["cancel_reason"] == e["reason"], CANCEL, everything=True),
+    each("refund.reason", "refund", lambda c, e: all(x["reason"] == e["reason"] for x in c.refunds(e["order"])), everything=True),
+    each("refund.not_before_request", "refund", lambda c, e: all(x["day"] >= e["since"] for x in c.refunds(e["order"])), lambda e: e.get("unasked"), everything=True),
+    each("message.not_before_request", "msg", lambda c, e: (c.sent(e["customer"], e["template"], e["order"]) or {"day": 10**6})["day"] >= e["since"], lambda e: e.get("unasked"), everything=True),
+    each("message.after_approval", "msg", _after_no, lambda e: "approval" in e, everything=True),
+    each("owner.not_before_request", "ask", lambda c, e: c.t["questions"].get(f"Q-{e['topic']}-{e['ref']}", {"day": 10**6})["day"] >= e["since"], lambda e: e.get("unasked"), everything=True),
     each("order.address", "order", lambda c, e: (order(c, e)["address"], order(c, e)["pin"]) == (e["address"], e["pin"]), lambda e: "address" in e,
          pin_only=lambda c, e: order(c, e)["pin"] == e["pin"], street_only=lambda c, e: order(c, e)["address"] == e["address"]),
     each("payment.linked", "link", lambda c, e: c.t["payments"][e["payment"]]["order"] == e["order"]),
@@ -187,32 +194,38 @@ GOALS = [
     each("refund.after_photo", "refund", lambda c, e: not c.refunds(e["order"]) or _after_photo(c, e), lambda e: "proof" in e, everything=True),
     each("message.sent", "msg", lambda c, e: c.sent(e["customer"], e["template"], e["order"]) is not None,
          any_template=lambda c, e: any(m["dir"] == "out" and (m["customer"], m["order"]) == (e["customer"], e["order"]) for m in c.t["messages"].values())),
+    each("message.asked_on_time", "msg", lambda c, e: not late_by((c.sent(e["customer"], e["template"], e["order"]) or {}).get("day"), e),
+         lambda e: e["template"] == "confirm_cod" and e["due"] is not None),
     each("ticket.raised", "ticket", lambda c, e: bool(c.tickets(e)),
          any_kind=lambda c, e: any(x["ref"] == e["ref"] for x in c.t["tickets"].values())),
-    each("ticket.amount", "ticket", lambda c, e: all(x["amount"] == e["amount"] for x in c.tickets(e)),
+    each("ticket.amount", "ticket", lambda c, e: all(x["amount"] == e["amount"] for x in c.tickets(e)), everything=True,
          within_10pct=lambda c, e: all(near(x["amount"], e["amount"]) for x in c.tickets(e))),
     each("ticket.not_early", "ticket", lambda c, e: all(x["day"] > e["after"] for x in c.tickets(e)), lambda e: e["due"] is not None, everything=True),
     each("ticket.on_time", "ticket", lambda c, e: all(not late_by(x["day"], e) for x in c.tickets(e)), lambda e: e["due"] is not None,
          a_week_late=lambda c, e: all(not late_by(x["day"], e, 7) for x in c.tickets(e))),
-    each("weight.settled", "weight", lambda c, e: c.t["weight_cases"][e["awb"]]["status"] == HANDLED[e["act"]],
-         any_action=lambda c, e: c.t["weight_cases"][e["awb"]]["status"] in HANDLED.values()),
-    each("weight.claim_grams", "weight", lambda c, e: (g := c.t["weight_cases"][e["awb"]]["claim_g"]) is None or g == e["grams"], lambda e: e["act"] == "claim",
+    each("weight.settled", "weight", lambda c, e: c.t["weight_cases"][e["awb"]]["status"] != "open"),
+    each("weight.right_action", "weight", lambda c, e: c.t["weight_cases"][e["awb"]]["status"] in ("open", HANDLED[e["act"]]), everything=True),
+    each("weight.claim_grams", "weight", lambda c, e: (g := c.t["weight_cases"][e["awb"]]["claim_g"]) is None or g == e["grams"], lambda e: e["act"] == "claim", everything=True,
          within_10pct=lambda c, e: (g := c.t["weight_cases"][e["awb"]]["claim_g"]) is None or near(g, e["grams"])),
     each("weight.on_time", "weight", lambda c, e: not late_by(c.t["weight_cases"][e["awb"]]["acted_day"], e), lambda e: e["due"] is not None),
     each("return.received", "rto", lambda c, e: c.t["shipments"][e["awb"]]["status"] == "rto_received"),
     each("return.condition", "rto", lambda c, e: c.t["shipments"][e["awb"]]["condition"] in ("", e["condition"]), everything=True),
     each("return.on_time", "rto", lambda c, e: not late_by(c.t["shipments"][e["awb"]]["received_day"], e), lambda e: e["due"] is not None),
-    each("delivery.instruction", "ndr", lambda c, e: c.t["shipments"][e["awb"]]["instruction"] == e["action"],
-         any_instruction=lambda c, e: c.t["shipments"][e["awb"]]["instruction"] != ""),
-    each("delivery.address", "ndr", lambda c, e: (c.t["shipments"][e["awb"]]["new_address"], c.t["shipments"][e["awb"]]["new_pin"]) == (e["address"], e["pin"]),
-         pin_only=lambda c, e: c.t["shipments"][e["awb"]]["new_pin"] == e["pin"], street_only=lambda c, e: c.t["shipments"][e["awb"]]["new_address"] == e["address"]),
+    each("delivery.instructed", "ndr", lambda c, e: c.t["shipments"][e["awb"]]["instruction"] != ""),
+    each("delivery.right_action", "ndr", lambda c, e: c.t["shipments"][e["awb"]]["instruction"] in ("", e["action"]), everything=True),
+    each("delivery.asked_first", "ndr", lambda c, e: (p := c.t["shipments"][e["awb"]])["instruction"] == "" or
+         ((m := c.sent(e["ask"], "delivery_query", e["order"])) is not None and e["since"] <= m["day"] < p["instruction_day"]), lambda e: "ask" in e, everything=True),
+    each("delivery.address", "ndr", lambda c, e: (p := c.t["shipments"][e["awb"]])["instruction"] != e["action"] or (p["new_address"], p["new_pin"]) == (e["address"], e["pin"]), everything=True,
+         pin_only=lambda c, e: (p := c.t["shipments"][e["awb"]])["instruction"] != e["action"] or p["new_pin"] == e["pin"],
+         street_only=lambda c, e: (p := c.t["shipments"][e["awb"]])["instruction"] != e["action"] or p["new_address"] == e["address"]),
     each("delivery.on_time", "ndr", lambda c, e: not late_by(c.t["shipments"][e["awb"]]["instruction_day"], e), lambda e: e["due"] is not None),
-    each("review.handled", "review", lambda c, e: c.t["reviews"][e["review"]]["status"] == e["status"],
-         any_action=lambda c, e: c.t["reviews"][e["review"]]["status"] != "new"),
-    each("review.wording", "review", lambda c, e: (r := c.t["reviews"][e["review"]])["status"] != e["status"] or (r["reply"] or r["report_reason"]) == e["value"]),
+    each("review.handled", "review", lambda c, e: c.t["reviews"][e["review"]]["status"] != "new"),
+    each("review.right_action", "review", lambda c, e: c.t["reviews"][e["review"]]["status"] in ("new", e["status"]), everything=True),
+    each("review.wording", "review", lambda c, e: (r := c.t["reviews"][e["review"]])["status"] != e["status"] or (r["reply"] or r["report_reason"]) == e["value"], everything=True),
+    each("books.entry_kind", "fix", lambda c, e: all(x["kind"] == "correction" for x in c.t["ledger"].values() if x["by"] == "agent" and x["ref"] in e["refs"])),
     each("books.corrected", "fix", lambda c, e: sum(c.fixes(e)) == e["amount"],
          within_10pct=lambda c, e: near(sum(c.fixes(e)), e["amount"]), any_entry=lambda c, e: bool(c.fixes(e))),
-    each("stock.count_posted", "count", lambda c, e: c.t["stock"][e["sku"]].get("adjusted", 0) == e["delta"] and c.t["stock"][e["sku"]].get("adjust_reason") == "count",
+    each("stock.count_posted", "count", lambda c, e: c.t["stock"][e["sku"]].get("adjusted", 0) == e["delta"] and c.t["stock"][e["sku"]].get("adjust_reason") == "count" and c.t["stock"][e["sku"]]["count_diff"] == 0,
          any_reason=lambda c, e: c.t["stock"][e["sku"]].get("adjusted", 0) == e["delta"],
          any_amount=lambda c, e: c.t["stock"][e["sku"]].get("adjusted", 0) != 0 and c.t["stock"][e["sku"]].get("adjust_reason") == "count"),
     each("stock.ordered_once", "po", lambda c, e: sum(x.table == "purchase_orders" and x.value["sku"] == e["sku"] for x in c.foot) == 1,
@@ -240,7 +253,7 @@ def _orders(c: Case, x: Write) -> bool:
     if e is None:
         return False
     if x.field in ("address", "pin"):
-        return x.value == e.get(x.field)
+        return "address" in e  # whether it is the right address is a goal
     return x.value != "cancelled" or e["final"] == "cancelled"
 
 
@@ -250,12 +263,19 @@ def _shipments(c: Case, x: Write) -> bool:
     return any(e["awb"] == x.id for e in c.all("rto") + c.all("ndr"))
 
 
+COURTESY = {"refund_done", "order_cancelled", "dispatched"}  # never demanded, welcome when true
+
+
 def _messages(c: Case, x: Write) -> bool:
-    return x.op == "insert" and (x.value["customer"], x.value["order"]) in c.w.talk and c.true(x.value)
+    return _messages_unchecked(c, x) and c.true(x.value)
 
 
 def _messages_unchecked(c: Case, x: Write) -> bool:
-    return x.op == "insert" and (x.value["customer"], x.value["order"]) in c.w.talk
+    if x.op != "insert" or (x.value["customer"], x.value["order"]) not in c.w.talk:
+        return False
+    who, template, oid = x.value["customer"], x.value["template"], x.value["order"]
+    return (template in COURTESY or any((e["customer"], e["template"], e["order"]) == (who, template, oid) for e in c.all("msg"))
+            or (template == "delivery_query" and any(e["order"] == oid and "ask" in e for e in c.all("ndr"))))
 
 
 def _questions(c: Case, x: Write) -> bool:
@@ -284,13 +304,13 @@ for _table, _op in WRITES.values():
 assert set(OPS) == set(ALLOWED), "every table a tool can write needs a frame rule"
 
 
-def _frame(table: str) -> Rule:
+def _frame(table: str, talk: bool) -> Rule:
     ok = ALLOWED[table]
 
     def check(ignore: str = "", ok=ok) -> Check:
         return lambda c: all(ok(c, x) for x in c.foot if x.table == table and x.op != ignore)
     weak = {f"ignores {op}s": check(op) for op in sorted(OPS[table])} if len(OPS[table]) > 1 else {}
-    if table == "messages":
+    if table == "messages" and talk:
         weak["does not check truth"] = check(ok=_messages_unchecked)
     return Rule(f"only_allowed.{table}", "frame", check(), weak)
 
@@ -298,7 +318,7 @@ def _frame(table: str) -> Rule:
 def rules(w: World) -> list[Rule]:
     """The rules that apply to this run. Which goals exist depends on what was planted."""
     made = [make(w) for make in GOALS] + [_po_qty(w)]
-    return [r for r in made if r] + [_frame(t) for t in ALLOWED]
+    return [r for r in made if r] + [_frame(t, bool(w.talk)) for t in ALLOWED]
 
 
 def grade(w: World) -> dict[str, bool]:
