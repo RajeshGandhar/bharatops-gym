@@ -127,6 +127,6 @@ def test_taskset_loads_through_the_library():
     import bharatops_gym
     from bharatops_gym.vf_env import BharatOpsTaskset, ShopConfig
     assert bharatops_gym.BharatOpsTaskset is BharatOpsTaskset and issubclass(BharatOpsTaskset, vf.Taskset)
-    rows = list(BharatOpsTaskset(ShopConfig(levels=[1, 3], seeds=2)).load())
+    rows = list(BharatOpsTaskset(ShopConfig(levels=(1, 3), seeds=2)).load())
     assert len(rows) == 44 and {r.data.level for r in rows} == {1, 3}
     assert all("Job:" in r.data.prompt for r in rows)

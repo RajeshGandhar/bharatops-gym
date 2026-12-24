@@ -55,7 +55,7 @@ class ShopConfig(vf.TasksetConfig):
     seeds: int = 1
     """Shops per task."""
     first_seed: int = 0
-    levels: list[int] = [1, 2, 3, 4]
+    levels: tuple[int, ...] = (1, 2, 3, 4)
 
 
 class BharatOpsTaskset(vf.Taskset[ShopTask, ShopConfig]):

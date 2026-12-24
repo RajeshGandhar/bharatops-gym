@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import suppress
 from typing import Any
 
 from . import grader, tasks, tools
@@ -28,10 +29,8 @@ def replay(task_id: str, seed: int, actions: list[Action]) -> World:
     for name, args in actions[:MAX_CALLS]:
         if name in READS:
             continue  # reading never changes the shop; a test checks this
-        try:
+        with suppress(tools.ToolError):
             tools.call(w, name, args)
-        except tools.ToolError:
-            pass
     return w
 
 

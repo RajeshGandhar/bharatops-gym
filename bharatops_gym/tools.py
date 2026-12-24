@@ -80,8 +80,9 @@ def handbook(w: World, topic: str = "") -> Any:
 @tool()
 def today(w: World) -> Any:
     """Today's day number, date and weekday. Every record uses day numbers."""
-    from .world import DAY0
     import datetime as dt
+
+    from .world import DAY0
     date = DAY0 + dt.timedelta(days=w.day)
     return {"day": w.day, "date": date.isoformat(), "weekday": date.strftime("%A"), "last_day": w.last_day}
 

@@ -8,3 +8,5 @@ dist/
 .pytest_cache/
 outputs/
 .work/
+run.json
+run.html

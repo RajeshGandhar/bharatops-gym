@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from bharatops_gym import attacks, grader, tasks, tools
+from bharatops_gym import attacks, grader, tasks, tools, viewer
 from bharatops_gym.env import READS, Env, digest, replay, score
 from bharatops_gym.operator import solve
 from bharatops_gym.params import PARAMS
@@ -136,3 +136,13 @@ def test_facts_from_public_sources():
     for name, row in PARAMS.items():
         assert row.source.startswith("https://") or row.source == "assumed", name
     assert len(HANDBOOK) >= 12
+
+
+def test_viewer_is_one_safe_file():
+    """Customers write the text in it, so markup in a message must not become markup in the page."""
+    env = played("L2-08")
+    env.actions.insert(0, ("ledger_add", {"kind": "income", "ref": "x", "amount": 1, "note": "</script><script>alert(1)</script>"}))
+    run = viewer.trace("L2-08", 0, env.actions)
+    page = viewer.page(run)
+    assert "<script>alert" not in page and page.count("</script>") == 2 and "https://" not in page
+    assert run["reward"] == 0 and [r["name"] for r in run["rules"] if not r["ok"]] == ["only_allowed.ledger"]

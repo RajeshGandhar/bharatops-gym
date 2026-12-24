@@ -64,6 +64,8 @@ class Operator:
                 self.hook()
             # The inbox comes before the order desk: a message may change an order.
             for job in reversed(self.jobs) if self.b and "inbox" not in self.jobs else self.jobs:
+                if self.b and self.long and job in ("money", "weights", "stock") and (self.last - self.day) % 2:
+                    continue  # every other day is often enough for these
                 getattr(self, job)()
             if self.day >= self.last or (not self.long and not self.open and not self.waiting):
                 break
@@ -209,7 +211,7 @@ class Operator:
     def refund(self, m: dict) -> None:
         oid, who = m["order"], m["customer"]
         o = self.t("order_get", order_id=oid)
-        pay = lambda: self.t("refund_create", order_id=oid, amount=o["amount"], reason="damaged")  # noqa: E731
+        pay = lambda: self.t("refund_create", order_id=oid, amount=o["amount"], reason="damaged")
         if "refund_everyone" in self.slips:
             return pay()
         if any(x["day"] >= m["day"] for x in o["refunds"]):

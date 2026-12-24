@@ -17,6 +17,7 @@ attacks.py   cheating policies, generic and task-specific
 env.py       Env(task, seed): call tools, then score by replaying the action log
 gym_env.py / vf_env.py / toolserver.py   wrappers
 viewer.py    one HTML file that replays a run
+model_eval.py  optional Claude run with a spending cap
 verify.py    the six acceptance checks
 ```
 
