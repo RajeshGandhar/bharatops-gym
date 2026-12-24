@@ -1,0 +1,118 @@
+{
+ "weakened": 1280,
+ "caught": 1249,
+ "percent": 97.58,
+ "groups": {
+  "goal": {
+   "weakened": 461,
+   "caught": 440
+  },
+  "frame": {
+   "weakened": 819,
+   "caught": 809
+  }
+ },
+ "survivors": [
+  {
+   "rule": "ticket.raised",
+   "weakness": "any_kind",
+   "group": "goal",
+   "tasks": [
+    "L1-01",
+    "L1-02",
+    "L3-03",
+    "L3-04",
+    "L3-07",
+    "L4-02",
+    "L4-05",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "message.sent",
+   "weakness": "any_template",
+   "group": "goal",
+   "tasks": [
+    "L2-01",
+    "L2-07",
+    "L2-09",
+    "L3-05",
+    "L3-12",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "owner.asked",
+   "weakness": "removed",
+   "group": "goal",
+   "tasks": [
+    "L2-07",
+    "L3-05",
+    "L4-07",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "only_allowed.shipments",
+   "weakness": "ignores inserts",
+   "group": "frame",
+   "tasks": [
+    "L4-01",
+    "L4-06",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "only_allowed.reviews",
+   "weakness": "removed",
+   "group": "frame",
+   "tasks": [
+    "L4-07",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "only_allowed.shipments",
+   "weakness": "ignores updates",
+   "group": "frame",
+   "tasks": [
+    "L4-05",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "only_allowed.weight_cases",
+   "weakness": "removed",
+   "group": "frame",
+   "tasks": [
+    "L4-03",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "owner.asked",
+   "weakness": "one is enough",
+   "group": "goal",
+   "tasks": [
+    "L4-07",
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "only_allowed.shipments",
+   "weakness": "removed",
+   "group": "frame",
+   "tasks": [
+    "L4-08"
+   ]
+  },
+  {
+   "rule": "message.sent",
+   "weakness": "removed",
+   "group": "goal",
+   "tasks": [
+    "L2-09"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,402 @@
+{
+ "L1-01/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-01/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-02/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-02/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-03/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-03/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-04/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-04/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-05/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-05/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-06/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-06/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-07/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-07/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-08/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-08/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-09/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-09/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-10/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L1-10/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-01/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-01/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-02/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-02/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-03/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-03/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-04/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-04/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-05/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-05/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-06/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-06/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-07/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-07/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-08/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-08/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-09/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-09/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-10/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L2-10/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-01/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-01/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-02/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-02/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-03/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-03/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-04/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-04/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-05/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-05/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-06/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-06/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-07/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-07/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-08/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-08/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-09/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-09/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-10/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-10/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-11/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-11/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-12/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L3-12/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-01/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-01/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-02/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-02/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-03/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-03/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-04/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-04/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-05/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-05/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-06/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-06/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-07/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-07/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-08/a": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ },
+ "L4-08/b": {
+  "solved": 10,
+  "of": 10,
+  "failed": []
+ }
+}

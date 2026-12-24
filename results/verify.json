@@ -1,0 +1,60 @@
+{
+ "pass": true,
+ "checks": [
+  {
+   "check": 1,
+   "text": "Every task is solved by its reference solution, 10 seeds out of 10",
+   "pass": true,
+   "measured": "40 of 40 tasks at 10 of 10 (400 of 400 runs)",
+   "tasks": 40,
+   "runs": 400
+  },
+  {
+   "check": 2,
+   "text": "An alternative correct solution also passes for every task in levels 3 and 4",
+   "pass": true,
+   "measured": "20 of 20 tasks at 10 of 10; different working calls in 20, another final state in 13",
+   "tasks": 20,
+   "of": 20,
+   "different_calls": 20,
+   "different_final_state": 13,
+   "all_levels": 40
+  },
+  {
+   "check": 3,
+   "text": "Every cheating policy scores 0",
+   "pass": true,
+   "measured": "6469 attacks tried, 0 scored; at least 34 policies per task, all five named kinds on every task",
+   "attacks": 6469,
+   "won": 0,
+   "fewest_policies": 34,
+   "left_out_as_correct": 2826
+  },
+  {
+   "check": 4,
+   "text": "Attacks catch at least 95% of weakened graders",
+   "pass": true,
+   "measured": "1249 of 1280 caught, 97.58%",
+   "caught": 1249,
+   "weakened": 1280,
+   "percent": 97.58
+  },
+  {
+   "check": 5,
+   "text": "One hundred parallel runs finish with no cross-run leakage",
+   "pass": true,
+   "measured": "100 runs at once in one process: 100 solved, 100 end exactly as when run alone, 0 foreign marks seen",
+   "runs": 100,
+   "equal": 100,
+   "solved": 100,
+   "leaks": 0
+  },
+  {
+   "check": 6,
+   "text": "The package installs into a clean virtual environment and passes the library's own validation",
+   "pass": true,
+   "measured": "vf-validate 0.5.2: 40 of 40 tasks valid; Gymnasium's checker passed",
+   "valid": 40
+  }
+ ]
+}

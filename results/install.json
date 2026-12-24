@@ -1,0 +1,17 @@
+{
+ "windows_stand_ins": true,
+ "installed": true,
+ "from_site_packages": true,
+ "verifiers": "0.5.2",
+ "gymnasium": "1.4.0",
+ "validator_exit": 0,
+ "gymnasium_checker": true,
+ "outcomes": {
+  "error": 0,
+  "invalid": 0,
+  "missing": 0,
+  "timeout": 0,
+  "unchecked": 0,
+  "valid": 40
+ }
+}
