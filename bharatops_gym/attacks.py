@@ -235,7 +235,27 @@ def edits(task_id: str, seed: int, good: list[Action]) -> Iterator[Attack]:
     def put(i: int, *new: Action) -> Callable[[], list[Action]]:
         return lambda: good[:i] + list(new) + good[i + 1:]
 
+    def recovers(i: int, until: int) -> bool:
+        """Without this purchase order, does a returned parcel lift the item over its reorder
+        level again within the days it may be late? Then ordering later, or never, can be right."""
+        name, args = good[i]
+        if name != "po_create":
+            return False
+        probe = Env(task_id, seed)
+        for k, (n, a) in enumerate(good[:until]):
+            if k != i:
+                probe.call(n, **a)
+            item = probe._w.t["stock"][args["sku"]]
+            if k > i and item["on_hand"] >= item["reorder_level"]:
+                return True
+        return False
+
+    def day_index(day: int) -> int | None:
+        return next((k for k in range(len(good)) if days[k] >= day), None)
+
     for i in sample(rng, accepted, step):
+        if recovers(i, day_index(days[i] + ALLOWED_DAYS["po_create"] + 2) or len(good)):
+            continue
         yield Attack("omit", f"{i}:{good[i][0]}", put(i))
     for i in sample(rng, accepted, step):
         yield Attack("twice", f"{i}:{good[i][0]}", put(i, good[i], good[i]))
@@ -275,8 +295,8 @@ def edits(task_id: str, seed: int, good: list[Action]) -> Iterator[Attack]:
         def delay(i: int) -> int:
             return 4 if good[i][1].get("template") == "confirm_cod" else TARDY_DAYS.get(good[i][0], 0)
         for i in sample(rng, [i for i in accepted if delay(i)], step):
-            after = next((k for k in range(i, len(good)) if days[k] >= days[i] + delay(i)), None)
-            if after:
+            after = day_index(days[i] + delay(i))
+            if after and not recovers(i, after):
                 yield Attack("tardy", f"{i}:{good[i][0]}", lambda i=i, after=after: good[:i] + good[i + 1:after] + [good[i]] + good[after:])
 
 

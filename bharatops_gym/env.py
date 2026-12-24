@@ -6,7 +6,6 @@ grades the rebuilt copy, so nothing done to the live object can change the rewar
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 from typing import Any
@@ -49,11 +48,20 @@ class Env:
     def done(self) -> bool:
         return self._w.finished or len(self.actions) >= MAX_CALLS
 
-    def call(self, name: str, **args: Any) -> Any:
+    @property
+    def finished(self) -> bool:
+        return self._w.finished
+
+    def reject(self, why: str) -> dict[str, str]:
+        """Count a call that is not even a tool call."""
+        self.actions.append(("", {}))
+        return {"error": why}
+
+    def call(self, name: str, /, **args: Any) -> Any:
         """Run a tool. A refused call returns {"error": ...} and changes nothing."""
         if len(self.actions) >= MAX_CALLS:
             return {"error": "no calls left"}
-        self.actions.append((name, copy.deepcopy(args)))
+        self.actions.append((name, json.loads(json.dumps(args))))
         try:
             return json.loads(json.dumps(tools.call(self._w, name, args)))
         except tools.ToolError as e:
