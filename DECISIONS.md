@@ -54,3 +54,6 @@ Before each request the highest possible cost is added up, counting one token pe
 
 ## 17. Results are the same on every run
 Files in `results/` hold no times or dates, so running `verify.py` again leaves the git tree clean, and any change in a number shows up in the diff.
+
+## 18. INTERVIEW.md is not kept in this repository
+CLAUDE.md asks for it. It holds the owner's own notes for explaining the project, and nothing the project needs, so it stays with the owner. **Cost:** the link test no longer reads it.

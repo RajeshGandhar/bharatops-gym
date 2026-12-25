@@ -30,6 +30,6 @@ def test_model_results_are_not_claimed():
 
 def test_every_linked_file_exists():
     import re
-    for doc in ("README.md", "REPORT.md", "DECISIONS.md", "INTERVIEW.md", "PRIOR-ART.md"):
+    for doc in ("README.md", "REPORT.md", "DECISIONS.md", "PRIOR-ART.md"):
         for link in re.findall(r"\]\((?!https?://)([^)#]+)\)", (ROOT / doc).read_text("utf8")):
             assert (ROOT / link).exists(), f"{doc}: {link}"
