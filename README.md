@@ -36,6 +36,8 @@ To repeat all six checks (allow ten minutes, mostly for installing `verifiers` i
 python verify.py
 ```
 
+If the packages for check 6 cannot be downloaded, the run says `INCOMPLETE`, leaves `results/` as it was and exits with code 2. Run it again when the connection is back.
+
 ### Use it with an agent
 
 ```

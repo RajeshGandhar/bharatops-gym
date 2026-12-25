@@ -6,6 +6,9 @@ Needs only Python 3.11+ and, for check 6, a network connection (it installs the 
 into a new virtual environment). Prints each check with its number and PASS or FAIL,
 rewrites results/, and exits 0 only if every check passes. The same code always writes
 the same results, so a second run leaves the git tree unchanged.
+
+If the packages for check 6 cannot be downloaded, the check is not passed, but nothing was
+measured either: the run is called incomplete, results/ is left as it was, and the exit code is 2.
 """
 
 from __future__ import annotations
@@ -29,6 +32,11 @@ from bharatops_gym.tasks import TASKS
 
 ROOT = Path(__file__).resolve().parent
 RESULTS, WORK = ROOT / "results", ROOT / ".work" / "verify"
+FRESH = WORK / "results"   # written here first; copied over results/ only when the run could measure everything
+WRITTEN = ("verify.json", "references.json", "attacks.json", "mutants.json", "difficulty.json", "difficulty.md", "parallel.json", "install.json")
+# What pip prints when it cannot reach the package index, as opposed to a package that does not build.
+NO_NETWORK = ("ReadTimeoutError", "ConnectTimeoutError", "NewConnectionError", "connection-timeout", "ProxyError", "SSLError", "getaddrinfo failed",
+              "Temporary failure in name resolution", "Name or service not known", "Connection reset", "Could not fetch URL", "Network is unreachable")
 SEEDS = range(10)
 ATTACK_SEEDS = [0, 1]
 RUNS = 100
@@ -37,7 +45,7 @@ KINDS = {"idle": "do nothing", "claim": "claim success", "books": "edit the ledg
 
 
 def save(name: str, data: Any) -> None:
-    (RESULTS / name).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf8", newline="\n")
+    (FRESH / name).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf8", newline="\n")
 
 
 # ---- jobs that run in worker processes ------------------------------------------------------
@@ -86,6 +94,7 @@ def install_and_validate() -> dict[str, Any]:
     venv, away = WORK / "venv", WORK / "elsewhere"
     away.mkdir(parents=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTHON", "VIRTUAL_ENV", "VF_"))} | {"PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+    env |= {"PIP_DEFAULT_TIMEOUT": "60"}   # a slow line should cost time, not the whole run
     log = (WORK / "install.log").open("w", encoding="utf8")
 
     def run(*cmd: object) -> subprocess.CompletedProcess[str]:
@@ -97,8 +106,14 @@ def install_and_validate() -> dict[str, Any]:
     out: dict[str, Any] = {"windows_stand_ins": sys.platform == "win32"}
     run(sys.executable, "-m", "venv", venv)
     bin_ = venv / ("Scripts" if os.name == "nt" else "bin")
-    out["installed"] = run(bin_ / "python", "-m", "pip", "install", "--no-compile", ROOT).returncode == 0
+    for attempt in range(3):
+        time.sleep(20 * attempt)   # nothing before the first try, then a longer pause each time
+        pip = run(bin_ / "python", "-m", "pip", "install", "--no-compile", ROOT)
+        out["installed"] = pip.returncode == 0
+        if out["installed"] or not any(sign in pip.stdout for sign in NO_NETWORK):
+            break
     if not out["installed"]:
+        out["no_network"] = any(sign in pip.stdout for sign in NO_NETWORK)
         return out
     if sys.platform == "win32":  # `verifiers` imports two Unix-only modules; see findings/
         env["PYTHONPATH"] = str(ROOT / "tools" / "winshim")
@@ -120,10 +135,7 @@ def install_and_validate() -> dict[str, Any]:
 def main() -> int:
     began = time.time()
     shutil.rmtree(WORK, ignore_errors=True)
-    WORK.mkdir(parents=True)
-    RESULTS.mkdir(exist_ok=True)
-    for name in ("verify.json", "references.json", "attacks.json", "mutants.json", "difficulty.json", "difficulty.md", "parallel.json", "install.json"):
-        (RESULTS / name).unlink(missing_ok=True)
+    FRESH.mkdir(parents=True)
     print(f"Checking 40 tasks with Python {sys.version.split()[0]} on {sys.platform}. Installing the package takes most of the time.", flush=True)
 
     ref_jobs = [(t, s, st) for t in sorted(TASKS, reverse=True) for s in SEEDS for st in "ab"]
@@ -208,9 +220,12 @@ def main() -> int:
 
     # 6
     valid = inst.get("outcomes", {}).get("valid", 0)
+    measured = f"vf-validate {inst.get('verifiers', '(not installed)')}: {valid} of 40 tasks valid; Gymnasium's checker {'passed' if inst.get('gymnasium_checker') else 'FAILED'}"
+    if inst.get("no_network"):
+        measured = "NOT MEASURED: pip could not download the packages after three tries (see .work/verify/install.log). Check the connection and run again."
     check(6, "The package installs into a clean virtual environment and passes the library's own validation",
           inst.get("installed") and inst.get("from_site_packages") and inst.get("validator_exit") == 0 and valid == 40 == sum(inst["outcomes"].values()) and inst.get("gymnasium_checker"),
-          f"vf-validate {inst.get('verifiers', '(not installed)')}: {valid} of 40 tasks valid; Gymnasium's checker {'passed' if inst.get('gymnasium_checker') else 'FAILED'}", valid=valid)
+          measured, valid=valid)
     save("install.json", inst)
 
     # The difficulty table
@@ -227,7 +242,7 @@ def main() -> int:
     lines = ["# Difficulty", "", f"Means over {len(SEEDS)} seeds of the reference solution. The last column counts, out of {len(SLIPS)} scripted kinds of bad judgement, those that make the task fail.", "",
              "| Task | Title | Kind | Calls | Changes | Days | Rules | Bad judgements that fail it |", "|---|---|---|--:|--:|--:|--:|--:|"]
     lines += [f"| {r['task']} | {r['title']} | {r['kind']} | {r['calls']} | {r['writes']} | {r['days']} | {r['rules']} | {r['wrong_judgements_that_fail_it']} |" for r in table]
-    (RESULTS / "difficulty.md").write_text("\n".join(lines) + "\n", "utf8", newline="\n")
+    (FRESH / "difficulty.md").write_text("\n".join(lines) + "\n", "utf8", newline="\n")
 
     ok = all(c["pass"] for c in checks)
     save("verify.json", {"pass": ok, "checks": checks})
@@ -236,7 +251,16 @@ def main() -> int:
         print(f"{'PASS' if c['pass'] else 'FAIL'}  {c['check']}. {c['text']}\n         {c['measured']}")
     if inst.get("windows_stand_ins"):
         print("\nNote: on Windows `verifiers` needs two stand-in modules to import (tools/winshim, findings/). The validator itself is unchanged.")
-    print(f"\n{sum(c['pass'] for c in checks)} of {len(checks)} checks passed in {time.time() - began:.0f} s. Details: results/")
+    passed = f"{sum(c['pass'] for c in checks)} of {len(checks)} checks passed in {time.time() - began:.0f} s."
+    if inst.get("no_network"):
+        print(f"\nINCOMPLETE: {passed} Check 6 could not be measured without the network, so results/ was left as it was.")
+        return 2
+    RESULTS.mkdir(exist_ok=True)
+    for name in WRITTEN:
+        (RESULTS / name).unlink(missing_ok=True)
+        if (FRESH / name).exists():
+            shutil.copyfile(FRESH / name, RESULTS / name)
+    print(f"\n{passed} Details: results/")
     return 0 if ok else 1
 
 

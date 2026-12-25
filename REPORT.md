@@ -64,12 +64,13 @@ These shares depend on the mix of attacks. A suite with more "do the job, then h
 - **Some edited runs were called correct too easily.** Runs that ended in the same tables as a correct run were left out even if they had cheated on timing. Now a run is left out only if it also scores 1.
 - **One alternative solution was not an alternative.** `verify.py` failed check 2 because the second solution made the same calls as the first on some seeds of the long tasks. The second solution now works the money, weight and stock desks every other day.
 - **`verifiers` does not import on Windows.** See `findings/verifiers-windows-import.md`.
+- **One slow download failed a whole run.** In a later run on the build machine, pip timed out while it fetched the packages for check 6. The run reported check 6 as failed and wrote that over the result files in the folder, although nothing about the package had been measured. A reviewing session changed `verify.py`: it now writes into `.work/` first, tries the download three times, and if the network is still the reason it says the run is incomplete, exits with code 2 and leaves `results/` alone. Check 6 passes only when the install and the validation really ran, as before. The new path was tried by pointing pip at an address where nothing listens.
 
 ## What was left out or not verified
 
 - **Model evaluation: not run.** `ANTHROPIC_API_KEY` was not set. The code, the spending cap and the refusal cases were tested with a scripted stand-in (`tests/test_model_eval.py`). `results/model_eval.json` says "not run".
 - **A full agent run through `vf-run`.** Its plain agent needs the `uv` tool, which this machine did not have. Tested instead: the library's validator on all tasks, and the tool server as a real process over HTTP with four interleaved rollouts.
-- **Linux.** Everything was run on Windows 11 with Python 3.13. The CI file for Linux with Python 3.11 and 3.13 has not run, because nothing was pushed.
+- **Linux.** The published numbers are from Windows 11 with Python 3.13. The CI file for Linux with Python 3.11 and 3.13 has not run, because nothing was pushed. A reviewing session ran the steps of its two jobs by hand on Linux: the tests with both Python versions, and the full `verify.py` with Python 3.13. Every check passed, and no result file changed except `install.json`, which says on Linux that no stand-in modules were used.
 - **On Windows, check 6 uses two stand-in modules.** The validator's own code is unchanged. `results/install.json` records it.
 - **SPEC.md asks for graders on the final world state; some rules also read the shop's dated journal** (`DECISIONS.md`, entry 5).
 - **Outside attackers.** No other person or model has tried to beat the graders.
