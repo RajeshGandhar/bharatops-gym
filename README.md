@@ -81,7 +81,7 @@ Rates and fees, such as the share of cash orders refused at the door, are in [pa
 - An agent that can run code on the grading machine could import this package and replay the reference solution. Give agents only the shop's tools.
 - Several rates are assumptions, and the shop is far simpler than a real one.
 - The full `vf-run` agent loop was not tried. The library's validator, and the tool server over real HTTP, were.
-- `verifiers` does not import on Windows. The checks here ran on Windows with two small stand-in modules ([details](findings/verifiers-windows-import.md)). CI is set up for Linux but has not run yet.
+- `verifiers` does not import on Windows. The checks here ran on Windows with two small stand-in modules ([details](findings/verifiers-windows-import.md)). CI runs the tests on Linux with Python 3.11 and 3.13, and the full `verify.py` at every push to `main`. How its runs ended is on the repository's Actions page.
 
 ## Related work
 
